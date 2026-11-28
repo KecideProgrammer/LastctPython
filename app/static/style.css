@@ -1,0 +1,63 @@
+body {
+  font-family: Arial, sans-serif;
+  background: #f2f4f8;
+  margin: 0;
+  padding: 20px;
+}
+.box {
+  max-width: 500px;
+  margin: 0 auto;
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+}
+h1 {
+  text-align: center;
+}
+input {
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 10px;
+  box-sizing: border-box;
+}
+button {
+  padding: 8px 14px;
+  border: none;
+  background: #3b82f6;
+  color: white;
+  border-radius: 5px;
+  cursor: pointer;
+}
+button.red {
+  background: #ef4444;
+}
+button.gray {
+  background: #6b7280;
+}
+.row {
+  display: flex;
+  gap: 10px;
+}
+.todo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+}
+.done span {
+  text-decoration: line-through;
+  color: #999;
+}
+#message {
+  color: #ef4444;
+  text-align: center;
+  min-height: 20px;
+}
+.hidden {
+  display: none;
+}
+
+.todo button {
+  margin-left: 6px;
+}

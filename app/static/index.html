@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Мои задачи</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="box">
+    <h1>Мои задачи</h1>
+    <div id="message"></div>
+
+    <div id="authBlock">
+      <input id="email" type="email" placeholder="Email">
+      <input id="password" type="password" placeholder="Пароль">
+      <div class="row">
+        <button onclick="login()">Войти</button>
+        <button class="gray" onclick="register()">Регистрация</button>
+      </div>
+    </div>
+
+    <div id="appBlock" class="hidden">
+      <p>Вы вошли как <b id="userEmail"></b> (<span id="userRole"></span>)</p>
+      <input id="title" placeholder="Новая задача">
+      <div class="row">
+        <button onclick="addTodo()">Добавить</button>
+        <button class="gray" onclick="logout()">Выйти</button>
+      </div>
+      <div id="list"></div>
+    </div>
+  </div>
+
+  <script>
+    let token = localStorage.getItem("token");
+
+    function showMessage(text) {
+      document.getElementById("message").textContent = text;
+    }
+
+    async function api(path, method, body, isForm) {
+      const headers = {};
+      if (token) {
+        headers["Authorization"] = "Bearer " + token;
+      }
+      let data = undefined;
+      if (body && isForm) {
+        data = new URLSearchParams(body);
+      } else if (body) {
+        headers["Content-Type"] = "application/json";
+        data = JSON.stringify(body);
+      }
+      return fetch(path, { method: method, headers: headers, body: data });
+    }
+
+    function errorText(result) {
+      if (typeof result.detail === "string") {
+        return result.detail;
+      }
+      return "Введите корректный email и пароль";
+    }
+
+    async function register() {
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      const response = await api("/auth/register", "POST", { email: email, password: password });
+      const result = await response.json();
+      if (response.ok) {
+        showMessage("");
+        login();
+      } else {
+        showMessage(errorText(result));
+      }
+    }
+
+    async function login() {
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      const response = await api("/auth/login", "POST", { username: email, password: password }, true);
+      const result = await response.json();
+      if (response.ok) {
+        token = result.access_token;
+        localStorage.setItem("token", token);
+        showMessage("");
+        showApp();
+      } else if (response.status === 429) {
+        showMessage("Слишком много попыток, подождите минуту");
+      } else {
+        showMessage(errorText(result));
+      }
+    }
+
+    function logout() {
+      token = null;
+      localStorage.removeItem("token");
+      document.getElementById("authBlock").classList.remove("hidden");
+      document.getElementById("appBlock").classList.add("hidden");
+    }
+
+    async function showApp() {
+      const response = await api("/users/me", "GET");
+      if (!response.ok) {
+        logout();
+        return;
+      }
+      const user = await response.json();
+      document.getElementById("userEmail").textContent = user.email;
+      document.getElementById("userRole").textContent = user.role;
+      document.getElementById("authBlock").classList.add("hidden");
+      document.getElementById("appBlock").classList.remove("hidden");
+      loadTodos();
+    }
+
+    async function loadTodos() {
+      const response = await api("/todos", "GET");
+      const todos = await response.json();
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+      for (const todo of todos) {
+        const row = document.createElement("div");
+        row.className = "todo";
+        if (todo.done) {
+          row.classList.add("done");
+        }
+
+        const text = document.createElement("span");
+        text.textContent = todo.title;
+
+        const buttons = document.createElement("div");
+
+        const doneButton = document.createElement("button");
+        doneButton.textContent = todo.done ? "Вернуть" : "Готово";
+        doneButton.onclick = () => toggleTodo(todo.id, !todo.done);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "Удалить";
+        deleteButton.className = "red";
+        deleteButton.onclick = () => deleteTodo(todo.id);
+
+        buttons.appendChild(doneButton);
+        buttons.appendChild(deleteButton);
+        row.appendChild(text);
+        row.appendChild(buttons);
+        list.appendChild(row);
+      }
+    }
+
+    async function addTodo() {
+      const input = document.getElementById("title");
+      if (!input.value) {
+        return;
+      }
+      await api("/todos", "POST", { title: input.value });
+      input.value = "";
+      loadTodos();
+    }
+
+    async function toggleTodo(id, done) {
+      await api("/todos/" + id, "PUT", { done: done });
+      loadTodos();
+    }
+
+    async function deleteTodo(id) {
+      await api("/todos/" + id, "DELETE");
+      loadTodos();
+    }
+
+    if (token) {
+      showApp();
+    }
+  </script>
+</body>
+</html>
